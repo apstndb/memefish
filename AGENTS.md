@@ -47,16 +47,17 @@ Mirror an existing node with the same syntax shape (e.g. another `DROP X name` s
 
 ## Critical Rules
 
-- **Keywords — check `token/keywords.go` first**; the wrong method compiles but silently never matches. Reserved keyword (listed there): `p.Token.Kind == "SELECT"` / `p.expect("SELECT")`. Everything else is a pseudo keyword: `p.Token.IsKeywordLike("SCHEMA")` / `p.expectKeywordLike("SCHEMA")`.
+- **Keywords:** Keep `token/keywords.go` in sync with [Spanner GoogleSQL reserved keywords](https://docs.cloud.google.com/spanner/docs/reference/standard-sql/lexical#reserved_keywords). Use `p.Token.Kind == "SELECT"` / `p.expect("SELECT")` for reserved words and `p.Token.IsKeywordLike("SCHEMA")` / `p.expectKeywordLike("SCHEMA")` for pseudo-keywords.
+- **Ambiguous names:** Do not reserve a word to resolve a local ambiguity. Use the surrounding syntax to distinguish a clause from a legal identifier. Test both readings, including quoted names. Check that reparsing `SQL()` preserves the intended node kind and name components.
 - Optional `token.Pos` fields MUST be initialized to `token.InvalidPos`, never 0 — position 0 (start of file) is valid.
-- Naming: `CreateTable`, not `CreateTableStmt`. Use `*ast.Ident` for never-qualified names, `*ast.Path` for potentially qualified ones.
+- Naming: `CreateTable`, not `CreateTableStmt`. Prefer `*ast.Path` for new DDL schema object names so adding support for qualified names later need not change the exported Go type. Use `*ast.Ident` for inherently unqualified names, such as a column being defined.
 - Reuse an existing node/helper when the documented syntax maps cleanly onto its fields, `SQL()` output, positions, and visitor semantics; add a new node when required keywords, clause order, qualification rules, or position needs differ, or reuse would make fields misleading. Don't encode every documented semantic restriction into types — follow the shape nearby parser code already uses.
 - Don't add `ScalarSchemaType` entries for non-reserved keywords — use the `NamedType` fallback. Don't store `token.Pos` for static keywords unless needed for `Pos()`/`End()` or optional-clause detection.
 - `SQL()` helpers: `sqlOpt(left, node, right)`, `sqlJoin(slice, sep)`, `strOpt(pred, s)`, `strIfElse(pred, a, b)`. Reconstruct ALL keywords/punctuation, including ones not stored in the AST.
 - Parser idioms: inline single-keyword checks for simple optional clauses; `tryParse*` methods for multi-token lookahead or branching; `parseCommaSeparatedList(p, parseFn)` over hand-rolled comma loops.
 - For token-only lookahead, advance a copy from `p.cloneLexer()`. For a trial parse through `p`, save `p.cloneLexer()` and `len(p.errors)`. Unless you accept the parse, restore `p.Lexer` and truncate `p.errors` to its saved length. See `parseGQLExistsMatchOrQuery`.
 - Error recovery: use `Bad*` nodes and accumulate errors in `p.errors` — see `docs/content/error-recover/_index.md`.
-- GQL shares the lexer and reserved keywords with GoogleSQL — never add reserved keywords for GQL. GQL structural nodes keep the `Statement` suffix; operational nodes drop it.
+- GQL shares the lexer and reserved keywords with GoogleSQL — do not reserve GQL-only words. GQL structural nodes keep the `Statement` suffix; operational nodes drop it.
 
 ## Etiquette
 
