@@ -53,7 +53,15 @@ import (
 	"github.com/cloudspannerecosystem/memefish/token"
 )
 
-// Node is base interface of Spanner SQL AST nodes.
+// Node is the base interface for Spanner SQL AST nodes.
+//
+// Pos and End delimit the half-open byte range [Pos(), End()) in the
+// original source, not in the output of SQL. If you build or modify an
+// AST by hand, these offsets are meaningful only if you maintain them.
+//
+// Some position fields also tell SQL whether to emit optional syntax.
+// For example, set AsAlias.As to [token.InvalidPos] to omit AS or to
+// a valid position (including zero) to include it.
 type Node interface {
 	Pos() token.Pos
 	End() token.Pos

@@ -49,7 +49,8 @@ Mirror an existing node with the same syntax shape (e.g. another `DROP X name` s
 
 - **Keywords:** Keep `token/keywords.go` in sync with [Spanner GoogleSQL reserved keywords](https://docs.cloud.google.com/spanner/docs/reference/standard-sql/lexical#reserved_keywords). Use `p.Token.Kind == "SELECT"` / `p.expect("SELECT")` for reserved words and `p.Token.IsKeywordLike("SCHEMA")` / `p.expectKeywordLike("SCHEMA")` for pseudo-keywords.
 - **Ambiguous names:** Do not reserve a word to resolve a local ambiguity. Use the surrounding syntax to distinguish a clause from a legal identifier. Test both readings, including quoted names. Check that reparsing `SQL()` preserves the intended node kind and name components.
-- Optional `token.Pos` fields MUST be initialized to `token.InvalidPos`, never 0 — position 0 (start of file) is valid.
+- Check `Pos()`/`End()` against the original input for parser-produced ASTs. Don't add source range fallbacks solely for hand-built ASTs.
+- Use `token.InvalidPos` for absent optional tokens, even in hand-built ASTs. Zero is valid and can make `SQL()` emit the token.
 - Naming: `CreateTable`, not `CreateTableStmt`. Prefer `*ast.Path` for new DDL schema object names so adding support for qualified names later need not change the exported Go type. Use `*ast.Ident` for inherently unqualified names, such as a column being defined.
 - Reuse an existing node/helper when the documented syntax maps cleanly onto its fields, `SQL()` output, positions, and visitor semantics; add a new node when required keywords, clause order, qualification rules, or position needs differ, or reuse would make fields misleading. Don't encode every documented semantic restriction into types — follow the shape nearby parser code already uses.
 - Don't add `ScalarSchemaType` entries for non-reserved keywords — use the `NamedType` fallback. Don't store `token.Pos` for static keywords unless needed for `Pos()`/`End()` or optional-clause detection.
