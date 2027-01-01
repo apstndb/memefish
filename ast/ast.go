@@ -5,6 +5,19 @@
 //   - https://cloud.google.com/spanner/docs/reference/standard-sql/data-definition-language
 //   - https://cloud.google.com/spanner/docs/query-syntax
 //
+// # Constructing ASTs
+//
+// If you build or modify an AST by hand, you only need to maintain exact
+// byte offsets if you rely on the source ranges reported by [Node.Pos]
+// and [Node.End]. These ranges refer to the original input, not the
+// output of [Node.SQL].
+//
+// Some position fields also control which syntax [Node.SQL] emits.
+// For example, set [AsAlias.As] to [token.InvalidPos] to omit AS or
+// to a valid position (including zero) to include it.
+//
+// # Reading node documentation
+//
 // Each Node's documentation describes its syntax (SQL representation) in a text/template
 // fashion with thw following custom functions.
 //
@@ -54,19 +67,14 @@ import (
 )
 
 // Node is the base interface for Spanner SQL AST nodes.
-//
-// Pos and End delimit the half-open byte range [Pos(), End()) in the
-// original source, not in the output of SQL. If you build or modify an
-// AST by hand, these offsets are meaningful only if you maintain them.
-//
-// Some position fields also tell SQL whether to emit optional syntax.
-// For example, set AsAlias.As to [token.InvalidPos] to omit AS or to
-// a valid position (including zero) to include it.
 type Node interface {
+	// Pos returns the byte offset of the start of the node in the original source.
 	Pos() token.Pos
+
+	// End returns the byte offset immediately after the node in the original source.
 	End() token.Pos
 
-	// Convert AST node into SQL source string (a.k.a. Unparse).
+	// SQL returns the SQL representation of the node.
 	SQL() string
 }
 
